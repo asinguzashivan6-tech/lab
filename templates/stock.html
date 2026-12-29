@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Stock — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Stock &amp; expiry alerts</h2></div>
+{% if stock_items_alert %}
+<div class="alert"><strong>Alerts:</strong> {% for s in stock_items_alert %}{{ s.name }} ({{ s.quantity }} {{ s.unit }}{% if s.expiry_date and s.expiry_date <= today %} — EXPIRED {{ s.expiry_date }}{% elif s.low %} — low stock{% else %} — expires {{ s.expiry_date }}{% endif %}){% if not loop.last %} · {% endif %}{% endfor %}</div>
+{% endif %}
+<div class="card">
+  <table>
+    <tr><th>Item</th><th>Quantity</th><th>Reorder level</th><th>Unit</th><th>Expiry date</th><th>Status</th><th>Update</th></tr>
+    {% for s in items %}
+      {% set expired = s.expiry_date and s.expiry_date <= today %}
+    <tr style="{% if expired %}background:#fdecea{% endif %}">
+      <td><strong>{{ s.name }}</strong></td><td>{{ s.quantity }}</td><td>{{ s.reorder_level }}</td><td>{{ s.unit }}</td>
+      <td>{{ s.expiry_date or '—' }}</td>
+      <td>{% if expired %}<span class="tag unpaid">EXPIRED</span>{% elif s.low %}<span class="tag abnormal">LOW STOCK</span>{% else %}<span class="tag paid">OK</span>{% endif %}</td>
+      <td>
+        <form method="post" class="form-row" style="margin:0;align-items:flex-end">
+          <input type="hidden" name="item_id" value="{{ s.id }}"><input type="hidden" name="action" value="update">
+          <div class="form-group" style="flex:0 0 90px"><label>Qty</label><input type="number" name="quantity" value="{{ s.quantity }}" required></div>
+          <div class="form-group" style="flex:0 0 140px"><label>Expiry</label><input type="date" name="expiry_date" value="{{ s.expiry_date or '' }}"></div>
+          <button class="btn small" type="submit">Save</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h3>Add stock item</h3>
+  <form method="post" class="form-row" style="align-items:flex-end">
+    <input type="hidden" name="action" value="add">
+    <div class="form-group"><label>Item name *</label><input type="text" name="name" required></div>
+    <div class="form-group" style="flex:0 0 100px"><label>Quantity</label><input type="number" name="quantity" value="0"></div>
+    <div class="form-group" style="flex:0 0 110px"><label>Reorder level</label><input type="number" name="reorder_level" value="10"></div>
+    <div class="form-group" style="flex:0 0 100px"><label>Unit</label><input type="text" name="unit" value="pcs"></div>
+    <div class="form-group" style="flex:0 0 150px"><label>Expiry date</label><input type="date" name="expiry_date"></div>
+    <button class="btn" type="submit">Add item</button>
+  </form>
+</div>
+{% endblock %}

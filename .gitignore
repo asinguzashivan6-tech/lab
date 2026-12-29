@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.pytest_cache/
+
+# Database & private settings (never upload real patient data!)
+*.db
+instance/*.db
+.env
+
+# Local editor files
+.vscode/
+.idea/
+*.swp

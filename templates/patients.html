@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Patients — LabCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Patients</h2>
+  {% if current_user.role in ['receptionist', 'admin'] %}<a class="btn" href="{{ url_for('patient_new') }}">+ Register patient</a>{% endif %}
+</div>
+
+<div class="card">
+  <form method="get" class="filters">
+    <input type="text" name="q" value="{{ q }}" placeholder="Search name, patient number or phone">
+    <button class="btn" type="submit">Search</button>
+    <a class="btn secondary" href="{{ url_for('patients') }}">Clear</a>
+  </form>
+  <table>
+    <tr><th>Patient No.</th><th>Name</th><th>Sex</th><th>Date of birth</th><th>Phone</th><th>Next of kin</th><th>Outstanding balance</th><th></th></tr>
+    {% for p in patients %}
+      {% set debts = debt_alerts(p.id) %}
+    <tr>
+      <td class="nowrap"><strong>{{ p.patient_no }}</strong></td>
+      <td>{{ p.full_name }}</td>
+      <td>{{ p.sex }}</td>
+      <td>{{ p.dob or '—' }}</td>
+      <td class="nowrap">{{ p.phone }}</td>
+      <td>{{ p.next_of_kin or '—' }}{% if p.next_of_kin_phone %} ({{ p.next_of_kin_phone }}){% endif %}</td>
+      <td>
+        {% if debts %}
+          <span class="tag unpaid">Old debt: {{ money(debts|sum(attribute='balance')) }}</span>
+          <div class="small muted">{% for b in debts %}{{ b.order.order_no }} ({{ money(b.balance) }}){% if not loop.last %}, {% endif %}{% endfor %}</div>
+        {% else %}—{% endif %}
+      </td>
+      <td>{% if current_user.role in ['receptionist', 'admin'] %}<a class="btn small" href="{{ url_for('order_new', patient_id=p.id) }}">New order</a>{% endif %}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="muted">No patients found.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

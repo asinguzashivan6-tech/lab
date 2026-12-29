@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Result Slip {{ order.order_no }}{% endblock %}
+{% block content %}
+<div class="page-head no-print"><h2>Result slip — {{ order.order_no }}</h2>
+  <div style="display:flex;gap:8px"><button class="btn" onclick="window.print()">Print result slip</button>
+    <a class="btn secondary" href="{{ url_for('results_view') }}">Back</a></div>
+</div>
+<div class="card" style="max-width:760px;margin:0 auto">
+  <div style="text-align:center;border-bottom:2px solid var(--navy);padding-bottom:14px;margin-bottom:16px">
+    <h2 style="margin:0;color:var(--navy)">LabCare Independent Laboratory</h2>
+    <div class="small muted">Laboratory Test Report · Results released regardless of payment status</div>
+  </div>
+  <table style="margin-bottom:16px">
+    <tr><th>Patient</th><td><strong>{{ order.patient.full_name }}</strong> ({{ order.patient.patient_no }})</td>
+        <th>Order No.</th><td>{{ order.order_no }}</td></tr>
+    <tr><th>Sex / DOB</th><td>{{ order.patient.sex }} / {{ order.patient.dob or '—' }}</td>
+        <th>Requested by</th><td>{{ order.requested_by or 'Walk-in' }}</td></tr>
+    <tr><th>Collected</th><td>{{ order.items[0].sample.collected_at.strftime('%Y-%m-%d %H:%M') if order.items and order.items[0].sample and order.items[0].sample.collected_at else '—' }}</td>
+        <th>Approved</th><td>{{ order.items[0].sample.result.approved_at.strftime('%Y-%m-%d %H:%M') if order.items and order.items[0].sample and order.items[0].sample.result and order.items[0].sample.result.approved_at else '—' }}</td></tr>
+  </table>
+  <table>
+    <tr><th>Sample No.</th><th>Test</th><th>Result</th><th>Reference / Normal range</th><th>Flag</th></tr>
+    {% for item in order.items %}
+      {% set s = item.sample %}
+      <tr>
+        <td class="small nowrap">{{ s.sample_no }}<br><span class="barcode">{{ barcode_svg(s.sample_no)|safe }}</span></td>
+        <td>{{ item.test.name }}</td>
+        <td><strong>{{ s.result.value }} {{ item.test.unit }}</strong>{% if s.result.comment %}<div class="small muted">{{ s.result.comment }}</div>{% endif %}</td>
+        <td class="small">{{ item.test.normal_range or '—' }} {{ item.test.unit }}</td>
+        <td><span class="tag {{ s.result.flag }}">{{ s.result.flag }}</span></td>
+      </tr>
+    {% endfor %}
+  </table>
+  {% if order.consultation %}
+  <div style="margin-top:16px;padding:12px;border:1px solid var(--border);border-radius:6px">
+    <strong>Doctor / clinical officer note ({{ order.consultation.doctor.full_name }}):</strong><br>
+    {{ order.consultation.interpretation }}<br>
+    <strong>Advice:</strong> {{ order.consultation.advice }}<br>
+    <strong>Referral:</strong> {{ order.consultation.referral or 'None' }}
+  </div>
+  {% endif %}
+  <div style="margin-top:24px;display:flex;justify-content:space-between;gap:30px">
+    <div class="small muted">Verified by: ____________________ (Senior Technician)<br>
+      This report records test results only; diagnosis and treatment are provided by a qualified health worker.</div>
+    <div class="small muted">Released to patient / authorised person: ____________________</div>
+  </div>
+</div>
+{% endblock %}

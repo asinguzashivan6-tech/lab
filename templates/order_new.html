@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}New Order — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>New test order</h2><a class="btn secondary" href="{{ url_for('orders') }}">Back to orders</a></div>
+
+{% if debts %}
+<div class="alert critical">
+  <strong>DEBT ALERT — {{ patient.full_name }} has unpaid balance(s):</strong>
+  {% for b in debts %}{{ b.order.order_no }}: {{ money(b.balance) }}{% if not loop.last %} · {% endif %}{% endfor %}.
+  Follow up with the patient; urgent or critical results are never held back.
+</div>
+{% endif %}
+
+<form method="post">
+  <div class="card">
+    <h3>1. Patient</h3>
+    {% if patient %}
+      <p><strong>{{ patient.patient_no }} — {{ patient.full_name }}</strong> · {{ patient.sex }} · {{ patient.phone }}
+         <a class="btn small secondary" href="{{ url_for('patients') }}">Change patient</a></p>
+      <input type="hidden" name="patient_id" value="{{ patient.id }}">
+    {% else %}
+      <div class="form-row">
+        <div class="form-group">
+          <label>Select registered patient *</label>
+          <select name="patient_id" required>
+            <option value="">Select patient</option>
+            {% for p in all_patients %}
+              <option value="{{ p.id }}">{{ p.patient_no }} — {{ p.full_name }} ({{ p.phone }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="form-group" style="flex:0 0 auto;align-self:flex-end">
+          <a class="btn secondary" href="{{ url_for('patient_new') }}">+ Register new patient</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h3>2. Consent &amp; tests</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Requested by</label>
+        <input type="text" name="requested_by" placeholder="Doctor's name or Walk-in">
+      </div>
+      <div class="form-group">
+        <label>Consent type</label>
+        <select name="consent_type">
+          <option>General</option>
+          <option>HIV Counselling</option>
+        </select>
+      </div>
+    </div>
+    <label style="margin:8px 0 12px"><input type="checkbox" name="consent" value="yes" required> Patient has given consent for the selected tests *</label>
+    <div class="checkbox-list">
+      {% for t in tests %}
+      <label class="checkbox-item">
+        <input type="checkbox" name="test_ids" value="{{ t.id }}" data-price="{{ t.price }}">
+        <span><strong>{{ t.name }}</strong> ({{ t.code }})<br>
+        <span class="small muted">{{ t.sample_type }} · {{ money(t.price) }} · normal: {{ t.normal_range or '—' }}</span></span>
+      </label>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>3. Payment</h3>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Payment rule *</label>
+        <select name="payment_mode" id="payment_mode">
+          <option value="pay_before">Pay before (or deposit for expensive tests)</option>
+          <option value="pay_after">Pay after (credit — debt alert on return)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Amount paid now</label>
+        <input type="number" step="0.01" min="0" name="amount_paid" id="amount_paid" value="0">
+      </div>
+      <div class="form-group">
+        <label>Payment method</label>
+        <select name="method"><option>Cash</option><option>Mobile Money</option><option>Card</option><option>Bank</option></select>
+      </div>
+    </div>
+    <p class="small muted">Bill total: <strong id="running_total">0</strong> ·
+      Expensive tests (≥ 2,000) with pay-before need a deposit of at least 1,000.
+      Critical results are always released regardless of payment status.</p>
+    <label>Notes</label><textarea name="notes" placeholder="Referring clinic, urgency, etc."></textarea>
+    <div style="margin-top:14px"><button class="btn" type="submit">Create order, bill &amp; sample labels</button></div>
+  </div>
+</form>
+<script>
+  const boxes = document.querySelectorAll('input[name="test_ids"]');
+  const totalEl = document.getElementById('running_total');
+  const amountEl = document.getElementById('amount_paid');
+  function update() {
+    let total = 0;
+    boxes.forEach(b => { if (b.checked) total += Number(b.dataset.price); });
+    totalEl.textContent = total.toLocaleString();
+    amountEl.max = total;
+  }
+  boxes.forEach(b => b.addEventListener('change', update));
+  document.getElementById('payment_mode').addEventListener('change', e => {
+    amountEl.disabled = e.target.value === 'pay_after';
+    if (amountEl.disabled) amountEl.value = 0;
+  });
+</script>
+{% endblock %}

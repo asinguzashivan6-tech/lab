@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Reports — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Reports</h2>
+  <div class="filters" style="margin:0">
+    <a class="btn small {% if period == 'day' %}secondary{% endif %}" href="{{ url_for('reports', period='day') }}">Today</a>
+    <a class="btn small {% if period == 'month' %}secondary{% endif %}" href="{{ url_for('reports', period='month') }}">This month</a>
+    <a class="btn small {% if period == 'all' %}secondary{% endif %}" href="{{ url_for('reports', period='all') }}">All time</a>
+    <button class="btn small" onclick="window.print()">Print</button>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="label">Income collected</div><div class="value">{{ money(income) }}</div></div>
+  <div class="stat"><div class="label">Receipts</div><div class="value">{{ payments_count }}</div></div>
+  <div class="stat"><div class="label">Orders</div><div class="value">{{ orders_count }}</div></div>
+  <div class="stat"><div class="label">Outstanding bills</div><div class="value" style="color:var(--danger)">{{ debts|length }}</div></div>
+</div>
+
+<div class="card">
+  <h3>Income by payment method</h3>
+  <table><tr><th>Method</th><th>Amount</th></tr>
+    {% for method, amount in by_method.items() %}<tr><td>{{ method }}</td><td><strong>{{ money(amount) }}</strong></td></tr>
+    {% else %}<tr><td colspan="2" class="muted">No receipts in this period.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Tests performed</h3>
+  <table><tr><th>Test</th><th>Orders</th></tr>
+    {% for name, count in test_counts.items() %}<tr><td>{{ name }}</td><td>{{ count }}</td></tr>
+    {% else %}<tr><td colspan="2" class="muted">No tests in this period.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Unpaid &amp; partly paid bills (debt follow-up)</h3>
+  <table><tr><th>Order</th><th>Patient</th><th>Phone</th><th>Total</th><th>Paid</th><th>Balance</th><th>Age (days)</th></tr>
+    {% for b in debts %}
+    <tr>
+      <td><a href="{{ url_for('order_detail', order_id=b.order.id) }}">{{ b.order.order_no }}</a></td>
+      <td>{{ b.order.patient.full_name }}</td><td>{{ b.order.patient.phone }}</td>
+      <td>{{ money(b.total) }}</td><td>{{ money(b.amount_paid) }}</td>
+      <td><strong>{{ money(b.balance) }}</strong></td>
+      <td>{{ (today - b.order.order_date.date()).days }}</td>
+    </tr>
+    {% else %}<tr><td colspan="7" class="muted">No outstanding balances.</td></tr>{% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Critical results log</h3>
+  <table><tr><th>Date</th><th>Patient</th><th>Test</th><th>Value</th><th>Action / comment</th><th>Approved</th></tr>
+    {% for r in critical %}
+    <tr>
+      <td class="nowrap">{{ r.entered_at.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ r.sample.item.order.patient.full_name }}</td>
+      <td>{{ r.sample.item.test.name }}</td>
+      <td><strong>{{ r.value }} {{ r.sample.item.test.unit }}</strong></td>
+      <td>{{ r.comment or '—' }}</td>
+      <td>{{ 'Yes' if r.approved_by else 'Pending' }}</td>
+    </tr>
+    {% else %}<tr><td colspan="6" class="muted">No critical results recorded.</td></tr>{% endfor %}
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}View Results — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Approved results &amp; clinical interpretation</h2></div>
+
+{% for o in orders %}
+  {% set approved = o.items|selectattr('sample')|selectattr('sample.status', 'equalto', 'approved')|list %}
+  {% if approved %}
+  <div class="card">
+    <div class="page-head" style="margin-bottom:10px">
+      <h3>{{ o.order_no }} — {{ o.patient.full_name }} <span class="small muted">({{ o.patient.patient_no }})</span></h3>
+      <div class="no-print" style="display:flex;gap:8px">
+        <a class="btn small secondary" href="{{ url_for('order_detail', order_id=o.id) }}">Order details</a>
+        <a class="btn small" href="{{ url_for('results_print', order_id=o.id) }}" target="_blank">Print result slip</a>
+      </div>
+    </div>
+    <table>
+      <tr><th>Test</th><th>Result</th><th>Reference</th><th>Flag</th><th>Approved by</th></tr>
+      {% for item in approved %}
+        {% set r = item.sample.result %}
+      <tr>
+        <td>{{ item.test.name }}</td>
+        <td><strong>{{ r.value }} {{ item.test.unit }}</strong>{% if r.comment %}<div class="small muted">{{ r.comment }}</div>{% endif %}</td>
+        <td class="small">{{ item.test.normal_range or '—' }}</td>
+        <td><span class="tag {{ r.flag }}">{{ r.flag }}</span></td>
+        <td class="small">{{ r.approval_user.full_name if r.approval_user else '—' }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% if o.consultation %}
+      <div style="margin-top:12px;padding:10px;background:#f4f9f8;border-left:3px solid var(--teal)">
+        <strong>Clinical note ({{ o.consultation.doctor.full_name }}):</strong>
+        {{ o.consultation.interpretation }}<br>
+        <strong>Advice:</strong> {{ o.consultation.advice }} · <strong>Referral:</strong> {{ o.consultation.referral or 'None' }}
+      </div>
+    {% elif current_user.role == 'doctor' %}
+      <form method="post" action="{{ url_for('save_consultation', order_id=o.id) }}" style="margin-top:14px">
+        <div class="form-row">
+          <div class="form-group"><label>Interpretation</label><textarea name="interpretation" placeholder="Clinical interpretation of results"></textarea></div>
+          <div class="form-group"><label>Advice / treatment</label><textarea name="advice" placeholder="Advice given to patient"></textarea></div>
+          <div class="form-group" style="flex:0 0 220px"><label>Referral</label><input type="text" name="referral" placeholder="None or facility"></div>
+        </div>
+        <button class="btn small" type="submit">Save interpretation &amp; advice</button>
+      </form>
+    {% endif %}
+  </div>
+  {% endif %}
+{% else %}
+<div class="card muted">No results yet.</div>
+{% endfor %}
+{% endblock %}

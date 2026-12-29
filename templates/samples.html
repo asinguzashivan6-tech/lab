@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Samples — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Sample collection &amp; labelling</h2></div>
+
+<div class="card">
+  <div class="filters">
+    {% for st in ['', 'ordered', 'collected', 'testing', 'approved', 'rejected'] %}
+      <a class="btn small {% if status == st %}secondary{% endif %}" href="{{ url_for('samples', status=st) }}">{{ st|upper if st else 'ALL' }}</a>
+    {% endfor %}
+  </div>
+  <table>
+    <tr><th>Sample No. (label)</th><th>Patient (two identifiers)</th><th>Test</th><th>Status</th><th>Collected</th><th>Action</th></tr>
+    {% for s in samples %}
+    <tr>
+      <td><span class="barcode">{{ barcode_svg(s.sample_no)|safe }}</span><br><strong class="small">{{ s.sample_no }}</strong></td>
+      <td><strong>{{ s.item.order.patient.patient_no }}</strong> — {{ s.item.order.patient.full_name }}<br>
+          <span class="small muted">DOB: {{ s.item.order.patient.dob or '—' }} · Phone: {{ s.item.order.patient.phone }}</span></td>
+      <td>{{ s.item.test.name }}<br><span class="small muted">{{ s.sample_type }}</span></td>
+      <td><span class="tag {{ s.status }}">{{ s.status }}</span>{% if s.rejection_reason %}<div class="small" style="color:var(--danger)">{{ s.rejection_reason }}</div>{% endif %}</td>
+      <td class="small nowrap">{{ s.collected_at.strftime('%Y-%m-%d %H:%M') if s.collected_at else '—' }}<br><span class="muted">{{ s.collector.full_name if s.collector else '' }}</span></td>
+      <td class="nowrap">
+        {% if s.status == 'ordered' %}
+        <form method="post" style="min-width:230px">
+          <input type="hidden" name="sample_id" value="{{ s.id }}">
+          <input type="text" name="id_check" placeholder="Type: {{ s.item.order.patient.patient_no }} {{ s.item.order.patient.first_name }}" required style="margin-bottom:6px">
+          <button class="btn small" name="action" value="collect">Collect &amp; label</button>
+        </form>
+        {% elif s.status == 'collected' %}
+        <form method="post" style="min-width:220px">
+          <input type="hidden" name="sample_id" value="{{ s.id }}">
+          <input type="text" name="rejection_reason" placeholder="Rejection reason (if any)" style="margin-bottom:6px">
+          <button class="btn small secondary" name="action" value="reject">Reject</button>
+        </form>
+        {% else %}—{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">No samples found.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+<p class="small muted">Rule: match the tube label to <strong>patient number + first name</strong> before collection. Reject unlabelled, insufficient or contaminated samples.</p>
+{% endblock %}

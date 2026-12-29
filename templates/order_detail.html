@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% block title %}{{ order.order_no }} — LabCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Order {{ order.order_no }}</h2>
+  <div class="no-print" style="display:flex;gap:8px">
+    {% if current_user.role in ['senior', 'doctor', 'admin'] and order.items and order.items|selectattr('sample')|list and order.items|map(attribute='sample')|selectattr('status', 'equalto', 'approved')|list|length == order.items|length %}
+      <a class="btn" href="{{ url_for('results_print', order_id=order.id) }}" target="_blank">Print result slip</a>
+    {% endif %}
+    <a class="btn secondary" href="{{ url_for('orders') }}">Back</a>
+  </div>
+</div>
+
+<div class="card">
+  <h3>Patient &amp; order</h3>
+  <div class="form-row" style="margin-bottom:0">
+    <div class="form-group"><label>Patient</label>{{ order.patient.full_name }} ({{ order.patient.patient_no }})<br><span class="small muted">{{ order.patient.sex }} · {{ order.patient.phone }} · Next of kin: {{ order.patient.next_of_kin or '—' }}</span></div>
+    <div class="form-group"><label>Order date</label>{{ order.order_date.strftime('%Y-%m-%d %H:%M') }}</div>
+    <div class="form-group"><label>Requested by</label>{{ order.requested_by or 'Walk-in' }}</div>
+    <div class="form-group"><label>Consent</label>{{ 'Recorded' if order.consent else 'Not recorded' }} ({{ order.consent_type }})</div>
+    <div class="form-group"><label>Payment rule</label>{{ 'Pay before' if order.payment_mode == 'pay_before' else 'Pay after' }}</div>
+    <div class="form-group"><label>Created by</label>{{ order.creator.full_name }}</div>
+  </div>
+  {% if order.notes %}<p class="small muted" style="margin-top:10px">Notes: {{ order.notes }}</p>{% endif %}
+</div>
+
+<div class="card">
+  <h3>Tests, samples &amp; results</h3>
+  <table>
+    <tr><th>Test</th><th>Sample No. / Label</th><th>Sample status</th><th>Result</th><th>Flag</th><th>Approval</th></tr>
+    {% for item in order.items %}
+      {% set s = item.sample %}
+      <tr>
+        <td><strong>{{ item.test.name }}</strong><br><span class="small muted">{{ item.test.sample_type }} · normal: {{ item.test.normal_range or '—' }} {{ item.test.unit }}</span></td>
+        <td>
+          {% if s %}
+            <span class="barcode">{{ barcode_svg(s.sample_no)|safe }}</span><br>
+            <strong class="small">{{ s.sample_no }}</strong><br>
+            <span class="small muted">Collected: {{ s.collected_at.strftime('%Y-%m-%d %H:%M') if s.collected_at else 'Pending' }}{% if s.collector %} by {{ s.collector.full_name }}{% endif %}</span>
+            {% if s.rejection_reason %}<div class="small" style="color:var(--danger)">Rejected: {{ s.rejection_reason }}</div>{% endif %}
+          {% else %}—{% endif %}
+        </td>
+        <td>{% if s %}<span class="tag {{ s.status }}">{{ s.status }}</span>{% else %}—{% endif %}</td>
+        <td>{% if s and s.result %}<strong>{{ s.result.value }} {{ item.test.unit }}</strong><br><span class="small muted">{{ s.result.comment }}</span>{% else %}—{% endif %}</td>
+        <td>{% if s and s.result %}<span class="tag {{ s.result.flag }}">{{ s.result.flag }}</span>{% else %}—{% endif %}</td>
+        <td>{% if s and s.result and s.result.approved_by %}{{ s.result.approval_user.full_name }}<br><span class="small muted">{{ s.result.approved_at.strftime('%Y-%m-%d %H:%M') }}</span>{% else %}Pending{% endif %}</td>
+      </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Bill &amp; payments</h3>
+  <table>
+    <tr><th>Total</th><th>Amount paid</th><th>Balance</th><th>Status</th><th>Deposit required</th></tr>
+    <tr>
+      <td><strong>{{ money(order.bill.total) }}</strong></td>
+      <td>{{ money(order.bill.amount_paid) }}</td>
+      <td style="color:{% if order.bill.balance > 0 %}var(--danger){% else %}var(--ok){% endif %}"><strong>{{ money(order.bill.balance) }}</strong></td>
+      <td><span class="tag {{ order.bill.status }}">{{ order.bill.status.replace('_', ' ') }}</span></td>
+      <td>{{ money(order.bill.deposit_required) if order.bill.deposit_required else '—' }}</td>
+    </tr>
+  </table>
+  {% if order.bill.payments %}
+  <h3 style="margin-top:16px">Receipts</h3>
+  <table>
+    <tr><th>Receipt No.</th><th>Amount</th><th>Method</th><th>Date</th><th>Received by</th><th></th></tr>
+    {% for p in order.bill.payments %}
+    <tr>
+      <td>{{ p.receipt_no }}</td><td>{{ money(p.amount) }}</td><td>{{ p.method }}</td>
+      <td>{{ p.paid_at.strftime('%Y-%m-%d %H:%M') }}</td><td>{{ p.user.full_name }}</td>
+      <td><a class="btn small secondary" href="{{ url_for('receipt_print', payment_id=p.id) }}" target="_blank">Print</a></td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% endif %}
+  {% if order.bill.balance > 0 and current_user.role in ['receptionist', 'admin'] %}
+  <form method="post" action="{{ url_for('record_payment', bill_id=order.bill.id) }}" class="form-row no-print" style="margin-top:16px;align-items:flex-end">
+    <div class="form-group"><label>Receive payment (balance {{ money(order.bill.balance) }})</label>
+      <input type="number" name="amount" step="0.01" min="0.01" max="{{ order.bill.balance }}" value="{{ order.bill.balance }}" required></div>
+    <div class="form-group" style="flex:0 0 180px"><label>Method</label>
+      <select name="method"><option>Cash</option><option>Mobile Money</option><option>Card</option><option>Bank</option></select></div>
+    <button class="btn" type="submit">Record payment &amp; issue receipt</button>
+  </form>
+  {% endif %}
+</div>
+
+{% if order.consultation %}
+<div class="card">
+  <h3>Doctor / clinical officer note</h3>
+  <p><strong>Interpretation:</strong> {{ order.consultation.interpretation or '—' }}</p>
+  <p><strong>Advice / treatment:</strong> {{ order.consultation.advice or '—' }}</p>
+  <p><strong>Referral:</strong> {{ order.consultation.referral or 'None' }}</p>
+  <p class="small muted">{{ order.consultation.doctor.full_name }} · {{ order.consultation.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+</div>
+{% endif %}
+{% endblock %}

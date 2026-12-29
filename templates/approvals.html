@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block title %}Approvals — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Result checking &amp; approval</h2></div>
+
+<div class="card">
+  <h3>Waiting for approval ({{ pending|length }})</h3>
+  <table>
+    <tr><th>Sample</th><th>Patient</th><th>Test</th><th>Value</th><th>Auto-flag</th><th>Entered by</th><th></th></tr>
+    {% for r in pending %}
+    <tr>
+      <td><strong>{{ r.sample.sample_no }}</strong></td>
+      <td>{{ r.sample.item.order.patient.full_name }}</td>
+      <td>{{ r.sample.item.test.name }}<br><span class="small muted">Normal: {{ r.sample.item.test.normal_range or '—' }} {{ r.sample.item.test.unit }}</span></td>
+      <td><strong>{{ r.value }} {{ r.sample.item.test.unit }}</strong></td>
+      <td><span class="tag {{ r.flag }}">{{ r.flag }}</span></td>
+      <td>{{ r.entry_user.full_name }}<br><span class="small muted">{{ r.entered_at.strftime('%Y-%m-%d %H:%M') }}</span></td>
+      <td>
+        <form method="post">
+          <input type="hidden" name="result_id" value="{{ r.id }}">
+          <button class="btn small" name="action" value="approve">Approve &amp; lock</button>
+        </form>
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">Nothing waiting for approval.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card">
+  <h3>Recent approved results (corrections are audited)</h3>
+  <table>
+    <tr><th>Sample / version</th><th>Patient</th><th>Test</th><th>Value</th><th>Flag</th><th>Approved by</th><th>Correct approved result</th></tr>
+    {% for r in approved %}
+    <tr>
+      <td>{{ r.sample.sample_no }} <span class="small muted">v{{ r.version }}</span></td>
+      <td>{{ r.sample.item.order.patient.full_name }}</td>
+      <td>{{ r.sample.item.test.name }}</td>
+      <td><strong>{{ r.value }} {{ r.sample.item.test.unit }}</strong></td>
+      <td><span class="tag {{ r.flag }}">{{ r.flag }}</span></td>
+      <td>{{ r.approval_user.full_name if r.approval_user else '—' }}</td>
+      <td>
+        <form method="post" class="form-row" style="margin:0;align-items:flex-end">
+          <input type="hidden" name="result_id" value="{{ r.id }}">
+          <div class="form-group" style="flex:0 0 90px"><label>New value</label><input type="text" name="new_value" value="{{ r.value }}" required></div>
+          <div class="form-group" style="flex:0 0 160px"><label>Reason *</label><input type="text" name="reason" placeholder="Why corrected?" required></div>
+          <button class="btn small secondary" name="action" value="correct">Correct</button>
+        </form>
+        {% if r.audits %}<div class="small muted">Audit: {% for a in r.audits %}{{ a.old_value }} → {{ a.new_value }} ({{ a.reason }}, {{ a.user.full_name }}, {{ a.changed_at.strftime('%Y-%m-%d %H:%M') }}){% endfor %}</div>{% endif %}
+      </td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">No approved results yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

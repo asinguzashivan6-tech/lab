@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — LabCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Dashboard — {{ role_labels.get(current_user.role) }}</h2>
+  <span class="muted">{{ today.strftime('%A, %d %B %Y') }}</span>
+</div>
+
+<div class="grid">
+  <div class="stat"><div class="label">Patients</div><div class="value">{{ patients_count }}</div></div>
+  <div class="stat"><div class="label">Orders</div><div class="value">{{ orders_count }}</div></div>
+  <div class="stat"><div class="label">Samples in progress</div><div class="value">{{ pending_samples }}</div></div>
+  <div class="stat"><div class="label">Awaiting approval</div><div class="value">{{ pending_results }}</div></div>
+  <div class="stat"><div class="label">Collected today</div><div class="value">{{ money(today_income) }}</div></div>
+  <div class="stat"><div class="label">Unpaid balances</div><div class="value" style="color:var(--danger)">{{ money(total_debt) }}</div></div>
+</div>
+
+{% if critical_results %}
+<div class="alert critical">
+  <strong>CRITICAL RESULTS ({{ critical_results|length }})</strong> — never withheld because of payment.
+  <ul style="margin:8px 0 0 18px;padding:0">
+  {% for r in critical_results %}
+    <li>{{ r.sample.item.order.order_no }} · {{ r.sample.item.order.patient.full_name }} ·
+        {{ r.sample.item.test.name }} = <strong>{{ r.value }} {{ r.sample.item.test.unit }}</strong>
+        {% if r.comment %}— {{ r.comment }}{% endif %}</li>
+  {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if stock_items_alert %}
+<div class="alert">
+  <strong>Stock alerts:</strong>
+  {% for s in stock_items_alert %}
+    {{ s.name }} ({{ s.quantity }} {{ s.unit }}{% if s.expiry_date and s.expiry_date <= today %}, EXPIRED {{ s.expiry_date }}{% elif s.low %}, low stock{% else %}, expiring soon{% endif %}){% if not loop.last %} · {% endif %}
+  {% endfor %}
+</div>
+{% endif %}
+
+<div class="card">
+  <h3>Quick actions</h3>
+  <div style="display:flex;gap:10px;flex-wrap:wrap">
+    {% if current_user.role in ['receptionist', 'admin'] %}
+      <a class="btn" href="{{ url_for('patient_new') }}">Register patient</a>
+      <a class="btn" href="{{ url_for('order_new') }}">New test order</a>
+      <a class="btn secondary" href="{{ url_for('billing') }}">Receive payment</a>
+    {% endif %}
+    {% if current_user.role in ['technician', 'senior', 'admin'] %}
+      <a class="btn" href="{{ url_for('samples') }}">Collect / label samples</a>
+      <a class="btn" href="{{ url_for('result_entry') }}">Enter results</a>
+    {% endif %}
+    {% if current_user.role == 'senior' %}
+      <a class="btn" href="{{ url_for('approvals') }}">Approve results ({{ pending_results }})</a>
+    {% endif %}
+    {% if current_user.role == 'doctor' %}
+      <a class="btn" href="{{ url_for('results_view') }}">Review results &amp; advise</a>
+    {% endif %}
+    {% if current_user.role in ['admin', 'senior', 'doctor'] %}
+      <a class="btn secondary" href="{{ url_for('reports') }}">Reports</a>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card">
+  <h3>Recent orders</h3>
+  <table>
+    <tr><th>Order</th><th>Date</th><th>Patient</th><th>Tests</th><th>Payment mode</th><th>Bill status</th><th>Balance</th></tr>
+    {% for o in latest_orders %}
+    <tr>
+      <td><a href="{{ url_for('order_detail', order_id=o.id) }}">{{ o.order_no }}</a></td>
+      <td class="nowrap">{{ o.order_date.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ o.patient.full_name }}</td>
+      <td>{{ o.items|length }}</td>
+      <td>{{ 'Pay before' if o.payment_mode == 'pay_before' else 'Pay after' }}</td>
+      <td><span class="tag {{ o.bill.status }}">{{ o.bill.status.replace('_', ' ') }}</span></td>
+      <td><strong>{{ money(o.bill.balance) }}</strong></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="7" class="muted">No orders yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

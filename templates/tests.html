@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Tests &amp; Prices — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h3 style="margin:0;font-size:22px;color:var(--navy)">Tests &amp; prices</h3></div>
+<div class="card">
+  <h3>Test catalogue</h3>
+  <table>
+    <tr><th>Code</th><th>Test name</th><th>Sample type</th><th>Price</th><th>Unit</th><th>Normal range</th><th>Critical low / high</th><th>TAT (h)</th><th>Active</th></tr>
+    {% for t in tests %}
+    <tr>
+      <td><strong>{{ t.code }}</strong></td><td>{{ t.name }}</td><td>{{ t.sample_type }}</td><td>{{ money(t.price) }}</td>
+      <td>{{ t.unit or '—' }}</td><td>{{ t.normal_range or '—' }}</td>
+      <td>{{ t.critical_low if t.critical_low is not none else '—' }} / {{ t.critical_high if t.critical_high is not none else '—' }}</td>
+      <td>{{ t.turnaround_hours }}</td><td>{{ 'Yes' if t.active else 'No' }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+<div class="card">
+  <h3>Add new test / edit existing code</h3>
+  <form method="post">
+    <div class="form-row">
+      <div class="form-group"><label>Code *</label><input type="text" name="code" required placeholder="e.g. CD4"></div>
+      <div class="form-group"><label>Name *</label><input type="text" name="name" required></div>
+      <div class="form-group"><label>Sample type</label><input type="text" name="sample_type" value="Blood (EDTA)"></div>
+      <div class="form-group"><label>Price</label><input type="number" step="0.01" name="price" value="0"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label>Unit</label><input type="text" name="unit" placeholder="g/dL, mg/dL..."></div>
+      <div class="form-group"><label>Normal range</label><input type="text" name="normal_range" placeholder="12.0-16.0 or Negative"></div>
+      <div class="form-group"><label>Critical low</label><input type="number" step="0.01" name="critical_low"></div>
+      <div class="form-group"><label>Critical high</label><input type="number" step="0.01" name="critical_high"></div>
+      <div class="form-group"><label>Turnaround (hours)</label><input type="number" name="turnaround_hours" value="24"></div>
+    </div>
+    <button class="btn" type="submit">Save test</button>
+    <span class="small muted"> Editing an existing code updates its name, price and normal range.</span>
+  </form>
+</div>
+{% endblock %}

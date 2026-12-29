@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}Bills &amp; Payments — LabCare{% endblock %}
+{% block content %}
+<div class="page-head"><h2>Bills &amp; payments</h2></div>
+<div class="card">
+  <div class="filters">
+    <a class="btn small {% if not status_filter %}secondary{% endif %}" href="{{ url_for('billing') }}">All</a>
+    <a class="btn small {% if status_filter == 'unpaid' %}secondary{% endif %}" href="{{ url_for('billing', status='unpaid') }}">Unpaid</a>
+    <a class="btn small {% if status_filter == 'partly_paid' %}secondary{% endif %}" href="{{ url_for('billing', status='partly_paid') }}">Partly paid</a>
+    <a class="btn small {% if status_filter == 'paid' %}secondary{% endif %}" href="{{ url_for('billing', status='paid') }}">Paid</a>
+  </div>
+  <table>
+    <tr><th>Bill / Order</th><th>Patient &amp; phone</th><th>Mode</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th><th>Age of debt</th><th></th></tr>
+    {% for b in bills %}
+      {% set age = (today - b.order.order_date.date()).days %}
+    <tr>
+      <td><a href="{{ url_for('order_detail', order_id=b.order.id) }}">{{ b.order.order_no }}</a></td>
+      <td>{{ b.order.patient.full_name }}<br><span class="small muted">{{ b.order.patient.phone }}</span></td>
+      <td>{{ 'Pay before' if b.order.payment_mode == 'pay_before' else 'Pay after' }}</td>
+      <td>{{ money(b.total) }}</td>
+      <td>{{ money(b.amount_paid) }}</td>
+      <td><strong style="color:{% if b.balance > 0 %}var(--danger){% endif %}">{{ money(b.balance) }}</strong></td>
+      <td><span class="tag {{ b.status }}">{{ b.status.replace('_', ' ') }}</span></td>
+      <td>{% if b.balance > 0 %}{{ age }} days{% else %}—{% endif %}</td>
+      <td><a class="btn small" href="{{ url_for('order_detail', order_id=b.order.id) }}">{% if b.balance > 0 %}Pay / View{% else %}View{% endif %}</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="9" class="muted">No bills match this filter.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

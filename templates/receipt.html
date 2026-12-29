@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Receipt {{ payment.receipt_no }}{% endblock %}
+{% block content %}
+<div class="page-head no-print"><h2>Receipt {{ payment.receipt_no }}</h2>
+  <button class="btn" onclick="window.print()">Print receipt</button>
+  <a class="btn secondary" href="{{ url_for('order_detail', order_id=payment.bill.order.id) }}">Back to order</a>
+</div>
+<div class="card" style="max-width:520px;margin:0 auto">
+  <div style="text-align:center;border-bottom:2px solid var(--navy);padding-bottom:12px;margin-bottom:16px">
+    <h2 style="margin:0;color:var(--navy)">LabCare Independent Laboratory</h2>
+    <div class="small muted">Official Payment Receipt</div>
+  </div>
+  <table>
+    <tr><th>Receipt No.</th><td><strong>{{ payment.receipt_no }}</strong></td></tr>
+    <tr><th>Date</th><td>{{ payment.paid_at.strftime('%Y-%m-%d %H:%M') }}</td></tr>
+    <tr><th>Patient</th><td>{{ payment.bill.order.patient.full_name }} ({{ payment.bill.order.patient.patient_no }})</td></tr>
+    <tr><th>Order No.</th><td>{{ payment.bill.order.order_no }}</td></tr>
+    <tr><th>Amount received</th><td><strong>{{ money(payment.amount) }}</strong></td></tr>
+    <tr><th>Method</th><td>{{ payment.method }}</td></tr>
+    <tr><th>Bill total</th><td>{{ money(payment.bill.total) }}</td></tr>
+    <tr><th>Total paid</th><td>{{ money(payment.bill.amount_paid) }}</td></tr>
+    <tr><th>Balance remaining</th><td><strong>{{ money(payment.bill.balance) }}</strong></td></tr>
+    <tr><th>Received by</th><td>{{ payment.user.full_name }}</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:20px">This is a computer-generated receipt. Results are never withheld because of an unpaid bill.</p>
+</div>
+{% endblock %}

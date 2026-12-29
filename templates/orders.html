@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Orders — LabCare{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h2>Test orders</h2>
+  {% if current_user.role in ['receptionist', 'admin'] %}<a class="btn" href="{{ url_for('order_new') }}">+ New order</a>{% endif %}
+</div>
+<div class="card">
+  <table>
+    <tr><th>Order No.</th><th>Date</th><th>Patient</th><th>Requested by</th><th>Consent</th><th>Payment</th><th>Bill</th><th></th></tr>
+    {% for o in orders %}
+    <tr>
+      <td class="nowrap"><a href="{{ url_for('order_detail', order_id=o.id) }}">{{ o.order_no }}</a></td>
+      <td class="nowrap">{{ o.order_date.strftime('%Y-%m-%d %H:%M') }}</td>
+      <td>{{ o.patient.full_name }}</td>
+      <td>{{ o.requested_by or '—' }}</td>
+      <td>{{ o.consent_type }}</td>
+      <td>{{ 'Pay before' if o.payment_mode == 'pay_before' else 'Pay after' }}</td>
+      <td><span class="tag {{ o.bill.status }}">{{ o.bill.status.replace('_', ' ') }}</span> · {{ money(o.bill.balance) }}</td>
+      <td><a class="btn small secondary" href="{{ url_for('order_detail', order_id=o.id) }}">Open</a></td>
+    </tr>
+    {% else %}
+    <tr><td colspan="8" class="muted">No orders yet.</td></tr>
+    {% endfor %}
+  </table>
+</div>
+{% endblock %}

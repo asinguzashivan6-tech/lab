@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Log in — LabCare Management</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<div class="login-wrap">
+  <div class="login-card">
+    <h2>LabCare Management</h2>
+    <p class="muted">Independent Laboratory Management System</p>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}<div class="flash {{ category }}">{{ message }}</div>{% endfor %}
+    {% endwith %}
+    <form method="post">
+      <div class="form-group" style="margin-bottom:12px">
+        <label>Username</label>
+        <input type="text" name="username" required autofocus>
+      </div>
+      <div class="form-group" style="margin-bottom:16px">
+        <label>Password</label>
+        <input type="password" name="password" required>
+      </div>
+      <button class="btn" style="width:100%" type="submit">Log in</button>
+    </form>
+    <div class="demo-accounts">
+      <strong>Demo accounts (for testing only):</strong><br>
+      Admin: <code>admin / admin123</code><br>
+      Reception: <code>reception / reception123</code><br>
+      Technician: <code>tech / tech123</code><br>
+      Senior tech: <code>senior / senior123</code><br>
+      Doctor: <code>doctor / doctor123</code>
+    </div>
+  </div>
+</div>
+</body>
+</html>
